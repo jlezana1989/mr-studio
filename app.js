@@ -32,7 +32,7 @@
     // Export settings
     aspectRatio: '9:16',
     resolution: 1080,
-    watermark: { enabled: true, position: 'bottom-right', size: 40, opacity: 0.3 },
+    watermark: { enabled: true, position: 'bottom-right', size: 60, opacity: 0.5 },
     codec: null,
 
     // Export state
@@ -535,6 +535,28 @@
   }
 
   function onVideoEnded() {
+    // Advance to next clip in timeline
+    if (state.timeline.length > 1 && state.selectedClip != null) {
+      const idx = state.timeline.indexOf(state.selectedClip);
+      if (idx >= 0 && idx < state.timeline.length - 1) {
+        const nextId = state.timeline[idx + 1];
+        const nextClip = state.clips.find(c => c.id === nextId);
+        if (nextClip) {
+          state.selectedClip = nextId;
+          loadClipIntoPreview(nextClip);
+          renderTimeline();
+          renderImportList();
+          if (nextClip.type === 'video') {
+            dom.previewVideo.play().catch(() => {});
+          } else {
+            // Image clip: show for 5s then advance
+            setTimeout(() => onVideoEnded(), (nextClip.duration || 5) * 1000);
+          }
+          return;
+        }
+      }
+    }
+    // End of timeline
     state.playing = false;
     dom.playBtn.textContent = '▶';
   }
