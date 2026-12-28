@@ -752,6 +752,306 @@ html, body {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 2px; }
 
+/* ========== V2 Professional Timeline ========== */
+.timeline-container {
+  width: 100%;
+  overflow: hidden;
+}
+
+.tl-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  gap: 8px;
+  border-bottom: 1px solid var(--surface);
+  flex-wrap: wrap;
+}
+.tl-toolbar-left,
+.tl-toolbar-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.tl-toolbar-center {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.tl-time {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.tl-time-sep {
+  color: var(--text-2);
+  font-size: 12px;
+}
+.tl-zoom-label {
+  font-size: 11px;
+  color: var(--text-2);
+  min-width: 32px;
+  text-align: center;
+}
+
+.tl-scroll {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  min-height: 90px;
+  padding-top: 24px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tl-ruler {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 22px;
+  pointer-events: none;
+}
+.tl-tick {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 10px;
+  background: var(--surface-3);
+}
+.tl-tick.major {
+  height: 16px;
+  background: var(--text-2);
+}
+.tl-tick span {
+  position: absolute;
+  top: -1px;
+  left: 4px;
+  font-size: 9px;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-family: var(--font-body);
+}
+
+.tl-track {
+  position: relative;
+  min-height: 56px;
+  margin-top: 2px;
+}
+
+.tl-clip {
+  position: absolute;
+  top: 0;
+  height: 56px;
+  display: flex;
+  align-items: stretch;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1.5px solid var(--surface-3);
+  cursor: grab;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  user-select: none;
+  touch-action: none;
+}
+.tl-clip:hover {
+  border-color: var(--rose);
+}
+.tl-clip.selected {
+  border-color: var(--rose);
+  box-shadow: 0 0 0 2px rgba(212, 132, 154, 0.3);
+}
+.tl-clip.dragging {
+  opacity: 0.6;
+  cursor: grabbing;
+  z-index: 100;
+}
+
+.tl-trim-handle {
+  width: 10px;
+  min-width: 10px;
+  background: var(--deep-rose);
+  cursor: ew-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.15s;
+  touch-action: none;
+}
+.tl-trim-handle::after {
+  content: '⋮';
+  font-size: 10px;
+  color: var(--text);
+}
+.tl-clip:hover .tl-trim-handle,
+.tl-clip.selected .tl-trim-handle {
+  opacity: 1;
+}
+.tl-trim-left { border-radius: var(--radius-sm) 0 0 var(--radius-sm); }
+.tl-trim-right { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+
+.tl-clip-body {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  background: var(--surface);
+  min-width: 0;
+}
+
+.tl-clip-thumbs {
+  display: flex;
+  height: 100%;
+  overflow: hidden;
+}
+.tl-thumb-img {
+  height: 100%;
+  width: auto;
+  object-fit: cover;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.tl-clip-label {
+  position: absolute;
+  bottom: 2px;
+  left: 4px;
+  right: 4px;
+  font-size: 10px;
+  color: var(--text);
+  text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-body);
+}
+
+.tl-clip-speed {
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  font-size: 9px;
+  color: var(--rose-light);
+  background: rgba(14, 11, 12, 0.7);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: var(--font-body);
+}
+
+.tl-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  pointer-events: auto;
+  z-index: 50;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.tl-playhead-head {
+  width: 12px;
+  height: 12px;
+  background: var(--rose);
+  border-radius: 2px 2px 50% 50%;
+  position: absolute;
+  top: 0;
+  left: -5px;
+  cursor: ew-resize;
+}
+.tl-playhead-line {
+  width: 2px;
+  background: var(--rose);
+  position: absolute;
+  top: 12px;
+  bottom: 0;
+  left: 0;
+}
+
+/* Small buttons */
+.btn-xs {
+  padding: 2px 8px;
+  font-size: 12px;
+  min-height: auto;
+}
+
+/* ========== Edit Section ========== */
+.edit-section {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(160, 138, 144, 0.15);
+}
+.edit-section:last-child { border-bottom: none; }
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.filter-row .btn { font-size: 11px; padding: 4px 8px; min-height: auto; }
+.filter-row .btn.active {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: var(--bg);
+}
+
+.transform-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.transform-row .btn { font-size: 12px; padding: 5px 10px; min-height: auto; }
+
+/* ========== Template Grid ========== */
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+.template-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  background: var(--bg-secondary);
+  border: 1px solid rgba(160, 138, 144, 0.2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-family: var(--font-body);
+  color: var(--text-secondary);
+}
+.template-card:hover, .template-card:active {
+  border-color: var(--rose);
+  background: rgba(212, 132, 154, 0.1);
+}
+.template-card.active {
+  border-color: var(--rose);
+  background: rgba(212, 132, 154, 0.15);
+  color: var(--text);
+}
+.template-emoji { font-size: 20px; }
+.template-name { font-size: 10px; text-align: center; line-height: 1.2; }
+
+/* ========== Platform Presets ========== */
+.platform-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.preset-btn {
+  font-size: 12px !important;
+  padding: 4px 10px !important;
+  min-height: auto !important;
+}
+.preset-btn.active {
+  background: var(--rose) !important;
+  border-color: var(--rose) !important;
+  color: var(--bg) !important;
+}
+
 /* ========== Desktop Tweaks ========== */
 @media (min-width: 768px) {
   .app {

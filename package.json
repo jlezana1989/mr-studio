@@ -1,0 +1,25 @@
+{
+  "name": "mr-studio",
+  "version": "1.0.0",
+  "description": "Video editor web app for **Milagros Raiza**.",
+  "main": "app.js",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jlezana1989/mr-studio.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/jlezana1989/mr-studio/issues"
+  },
+  "homepage": "https://github.com/jlezana1989/mr-studio#readme",
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "vitest": "^5.1.2"
+  }
+}
