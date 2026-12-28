@@ -82,13 +82,13 @@
       <!-- Import Panel -->
       <section id="panel-import" class="panel active">
         <h2 class="panel-title">Importar medios</h2>
-        <div class="import-zone" id="drop-zone">
+        <label class="import-zone" id="drop-zone" for="file-input">
           <div class="import-icon">📁</div>
-          <p>Arrastra vídeos o imágenes aquí</p>
+          <p>Toca para seleccionar vídeos o imágenes</p>
           <p class="import-hint">MP4, MOV, JPG, PNG</p>
-          <label for="file-input" class="btn btn-primary" style="cursor:pointer">Seleccionar archivos</label>
+          <span class="btn btn-primary">Seleccionar archivos</span>
           <input type="file" id="file-input" multiple accept="video/*,image/*" class="sr-only">
-        </div>
+        </label>
         <div id="import-list" class="clip-list"></div>
       </section>
 
