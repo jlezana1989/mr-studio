@@ -64,7 +64,7 @@
     timeDisplay: $('#time-display'),
     dropZone: $('#drop-zone'),
     fileInput: $('#file-input'),
-    browseBtn: $('#btn-browse'),
+    // browseBtn removed — using native label
     importList: $('#import-list'),
     timelineClips: $('#timeline-clips'),
     timelineActions: $('#timeline-actions'),
@@ -119,8 +119,7 @@
       tab.addEventListener('click', () => switchTab(tab.dataset.tab));
     });
 
-    // File input
-    dom.browseBtn.addEventListener('click', () => dom.fileInput.click());
+    // File input — label triggers it natively, no programmatic click needed
     dom.fileInput.addEventListener('change', handleFileSelect);
 
     // Drag & drop
@@ -255,19 +254,33 @@
     e.target.value = '';
   }
 
+  function getFileCategory(file) {
+    // Check MIME type first
+    if (file.type.startsWith('video/')) return 'video';
+    if (file.type.startsWith('image/')) return 'image';
+    // Fallback to extension (iOS Safari sometimes sends empty type)
+    const ext = file.name.split('.').pop().toLowerCase();
+    const videoExts = ['mp4', 'mov', 'webm', 'm4v', 'avi', 'mkv', '3gp'];
+    const imageExts = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'heic', 'heif'];
+    if (videoExts.includes(ext)) return 'video';
+    if (imageExts.includes(ext)) return 'image';
+    return null;
+  }
+
   async function handleFiles(files) {
     for (const file of files) {
-      if (file.type.startsWith('video/') || file.type.startsWith('image/')) {
-        await addClip(file);
+      const category = getFileCategory(file);
+      if (category) {
+        await addClip(file, category);
       } else {
         showToast(`Formato no soportado: ${file.name}`);
       }
     }
   }
 
-  async function addClip(file) {
+  async function addClip(file, category) {
     const id = ++clipIdCounter;
-    const type = file.type.startsWith('video/') ? 'video' : 'image';
+    const type = category || getFileCategory(file) || 'video';
     const objectUrl = URL.createObjectURL(file);
 
     const clip = {
@@ -280,11 +293,16 @@
       objectUrl,
     };
 
-    if (type === 'video') {
-      clip.duration = await getVideoDuration(objectUrl);
-      clip.thumb = await getVideoThumbnail(objectUrl);
-    } else {
-      clip.thumb = objectUrl;
+    try {
+      if (type === 'video') {
+        clip.duration = await getVideoDuration(objectUrl);
+        clip.thumb = await getVideoThumbnail(objectUrl);
+      } else {
+        clip.thumb = objectUrl;
+      }
+    } catch (err) {
+      console.warn('Error loading clip metadata:', err);
+      clip.duration = clip.duration || 5;
     }
 
     state.clips.push(clip);
@@ -306,11 +324,14 @@
     return new Promise((resolve) => {
       const v = document.createElement('video');
       v.preload = 'metadata';
+      v.playsInline = true;
+      v.muted = true;
+      const timeout = setTimeout(() => resolve(10), 5000); // fallback 10s after 5s
       v.onloadedmetadata = () => {
-        resolve(v.duration || 0);
-        URL.revokeObjectURL(v.src);
+        clearTimeout(timeout);
+        resolve(v.duration || 10);
       };
-      v.onerror = () => resolve(0);
+      v.onerror = () => { clearTimeout(timeout); resolve(10); };
       v.src = url;
     });
   }
@@ -318,22 +339,27 @@
   function getVideoThumbnail(url) {
     return new Promise((resolve) => {
       const v = document.createElement('video');
-      v.preload = 'metadata';
+      v.preload = 'auto';
       v.muted = true;
       v.playsInline = true;
+      const timeout = setTimeout(() => resolve(null), 5000);
       v.onloadeddata = () => {
-        v.currentTime = Math.min(0.5, v.duration * 0.1);
+        v.currentTime = Math.min(0.5, (v.duration || 1) * 0.1);
       };
       v.onseeked = () => {
-        const c = document.createElement('canvas');
-        c.width = 96;
-        c.height = 96;
-        const ctx = c.getContext('2d');
-        ctx.drawImage(v, 0, 0, c.width, c.height);
-        resolve(c.toDataURL('image/jpeg', 0.6));
-        URL.revokeObjectURL(v.src);
+        clearTimeout(timeout);
+        try {
+          const c = document.createElement('canvas');
+          c.width = 96;
+          c.height = 96;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(v, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.6));
+        } catch(e) {
+          resolve(null);
+        }
       };
-      v.onerror = () => resolve(null);
+      v.onerror = () => { clearTimeout(timeout); resolve(null); };
       v.src = url;
     });
   }
