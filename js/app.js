@@ -16,7 +16,7 @@ import { initPreview } from './modules/preview.js';
 // import { initAudio } from './modules/audio.js';
 // import { initText } from './modules/text.js';
 // import { initAdjustments } from './modules/adjustments.js';
-// import { initProjects } from './modules/projects.js';
+import { initProjects } from './modules/projects.js';
 
 class MRStudioApp {
   constructor() {
@@ -47,7 +47,7 @@ class MRStudioApp {
     // await initText();
     // await initAudio();
     // await initExport();
-    // await initProjects();
+    await initProjects();
 
     // Log capabilities
     console.log('MR Studio v2.0 PRO');
