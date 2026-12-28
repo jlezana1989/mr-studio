@@ -151,24 +151,48 @@ export function initPreview() {
     }
   }
 
+  function applyClipTransform(clip, drawFn) {
+    const cw = canvas.width;
+    const ch = canvas.height;
+    const rotation = clip?.rotation || 0;
+    const mirrorH = clip?.mirrorH || false;
+    const mirrorV = clip?.mirrorV || false;
+    const blurLevel = clip?.blurLevel || 0;
+
+    ctx.save();
+    ctx.translate(cw / 2, ch / 2);
+    if (rotation) ctx.rotate(rotation * Math.PI / 180);
+    ctx.scale(mirrorH ? -1 : 1, mirrorV ? -1 : 1);
+    ctx.translate(-cw / 2, -ch / 2);
+
+    if (blurLevel > 0) ctx.filter = `blur(${blurLevel}px)`;
+
+    drawFn();
+
+    ctx.filter = 'none';
+    ctx.restore();
+  }
+
   function drawVideoFrame() {
     if (video.readyState < 2) return;
 
-    // Cover-fit the video into canvas
+    const clip = getCurrentClip();
     const vw = video.videoWidth || canvas.width;
     const vh = video.videoHeight || canvas.height;
     const cw = canvas.width;
     const ch = canvas.height;
 
-    const scale = Math.max(cw / vw, ch / vh);
-    const dw = vw * scale;
-    const dh = vh * scale;
-    const dx = (cw - dw) / 2;
-    const dy = (ch - dh) / 2;
-
     ctx.fillStyle = '#0e0b0c';
     ctx.fillRect(0, 0, cw, ch);
-    ctx.drawImage(video, dx, dy, dw, dh);
+
+    applyClipTransform(clip, () => {
+      const scale = Math.max(cw / vw, ch / vh);
+      const dw = vw * scale;
+      const dh = vh * scale;
+      const dx = (cw - dw) / 2;
+      const dy = (ch - dh) / 2;
+      ctx.drawImage(video, dx, dy, dw, dh);
+    });
 
     applyFilters();
     drawWatermark();
@@ -176,21 +200,34 @@ export function initPreview() {
   }
 
   function drawImageFrame(img) {
+    const clip = getCurrentClip();
     const cw = canvas.width;
     const ch = canvas.height;
-    const scale = Math.max(cw / img.width, ch / img.height);
-    const dw = img.width * scale;
-    const dh = img.height * scale;
-    const dx = (cw - dw) / 2;
-    const dy = (ch - dh) / 2;
 
     ctx.fillStyle = '#0e0b0c';
     ctx.fillRect(0, 0, cw, ch);
-    ctx.drawImage(img, dx, dy, dw, dh);
+
+    applyClipTransform(clip, () => {
+      const scale = Math.max(cw / img.width, ch / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      const dx = (cw - dw) / 2;
+      const dy = (ch - dh) / 2;
+      ctx.drawImage(img, dx, dy, dw, dh);
+    });
 
     applyFilters();
     drawWatermark();
     drawTextOverlays();
+  }
+
+  function getCurrentClip() {
+    const timeline = state.get('timeline');
+    const clips = state.get('clips');
+    if (currentClipIndex >= 0 && currentClipIndex < timeline.length) {
+      return clips.find(c => c.id === timeline[currentClipIndex]);
+    }
+    return null;
   }
 
   function applyFilters() {

@@ -972,6 +972,35 @@ html, body {
   min-height: auto;
 }
 
+/* ========== Edit Section ========== */
+.edit-section {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(160, 138, 144, 0.15);
+}
+.edit-section:last-child { border-bottom: none; }
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.filter-row .btn { font-size: 11px; padding: 4px 8px; min-height: auto; }
+.filter-row .btn.active {
+  background: var(--rose);
+  border-color: var(--rose);
+  color: var(--bg);
+}
+
+.transform-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.transform-row .btn { font-size: 12px; padding: 5px 10px; min-height: auto; }
+
 /* ========== Platform Presets ========== */
 .platform-presets {
   display: flex;
