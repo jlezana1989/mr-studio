@@ -529,9 +529,20 @@
 
   function onTimeUpdate() {
     if (!dom.previewVideo.duration) return;
-    const pct = (dom.previewVideo.currentTime / dom.previewVideo.duration) * 100;
-    dom.seekBar.value = pct;
-    dom.timeDisplay.textContent = `${formatTime(dom.previewVideo.currentTime)} / ${formatTime(dom.previewVideo.duration)}`;
+    // Calculate elapsed time including previous clips
+    let elapsed = 0;
+    if (state.selectedClip != null) {
+      const idx = state.timeline.indexOf(state.selectedClip);
+      for (let i = 0; i < idx; i++) {
+        const c = state.clips.find(cl => cl.id === state.timeline[i]);
+        if (c) elapsed += c.type === 'video' ? c.duration : 5;
+      }
+    }
+    elapsed += dom.previewVideo.currentTime;
+    const totalDur = state.totalDuration || dom.previewVideo.duration;
+    const pct = (elapsed / totalDur) * 100;
+    dom.seekBar.value = Math.min(pct, 100);
+    dom.timeDisplay.textContent = `${formatTime(elapsed)} / ${formatTime(totalDur)}`;
   }
 
   function onVideoEnded() {
@@ -562,7 +573,8 @@
   }
 
   function onMetadataLoaded() {
-    dom.timeDisplay.textContent = `0:00 / ${formatTime(dom.previewVideo.duration)}`;
+    const totalDur = state.totalDuration || dom.previewVideo.duration;
+    dom.timeDisplay.textContent = `0:00 / ${formatTime(totalDur)}`;
   }
 
   // ============ FILTERS & PRESETS ============
@@ -794,7 +806,6 @@
   }
 
   async function renderVideo() {
-    // Determine output dimensions
     const dims = getOutputDimensions();
     const canvas = document.createElement('canvas');
     canvas.width = dims.width;
@@ -803,9 +814,6 @@
 
     // Check codec support
     const mimeType = getExportMime();
-    if (!MediaRecorder.isTypeSupported(mimeType)) {
-      showToast(`Codec ${mimeType} no soportado, usando webm`);
-    }
     const finalMime = MediaRecorder.isTypeSupported(mimeType) ? mimeType
       : MediaRecorder.isTypeSupported('video/webm;codecs=vp9') ? 'video/webm;codecs=vp9'
       : 'video/webm';
@@ -816,7 +824,6 @@
     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     const destination = audioCtx.createMediaStreamDestination();
     let musicSource = null;
-    let musicGain = null;
 
     if (state.musicFile) {
       try {
@@ -824,7 +831,7 @@
         const decoded = await audioCtx.decodeAudioData(musicBuffer);
         musicSource = audioCtx.createBufferSource();
         musicSource.buffer = decoded;
-        musicGain = audioCtx.createGain();
+        const musicGain = audioCtx.createGain();
         musicGain.gain.value = state.musicVolume;
         musicSource.connect(musicGain);
         musicGain.connect(destination);
@@ -834,7 +841,6 @@
       }
     }
 
-    // Merge audio tracks into stream
     destination.stream.getAudioTracks().forEach(t => stream.addTrack(t));
 
     const recorder = new MediaRecorder(stream, {
@@ -847,71 +853,103 @@
       if (e.data.size > 0) chunks.push(e.data);
     };
 
-    return new Promise(async (resolve) => {
+    return new Promise(async (resolve, reject) => {
       recorder.onstop = () => {
-        audioCtx.close();
+        audioCtx.close().catch(() => {});
         const blob = new Blob(chunks, { type: finalMime });
         resolve(blob);
       };
+      recorder.onerror = (e) => {
+        audioCtx.close().catch(() => {});
+        reject(new Error('MediaRecorder error: ' + (e.error?.message || 'unknown')));
+      };
 
-      recorder.start(100);
+      recorder.start(1000); // collect data every second
       if (musicSource) musicSource.start();
 
-      // Render each clip sequentially
+      // Real-time rendering: play each clip and draw frames via requestAnimationFrame
       const clips = state.timeline.map(id => state.clips.find(c => c.id === id)).filter(Boolean);
-      let totalFrames = 0;
-      clips.forEach(c => { totalFrames += (c.type === 'video' ? c.duration : 5) * 30; });
+      const totalDuration = clips.reduce((s, c) => s + (c.type === 'video' ? c.duration : 5), 0);
+      let elapsedTotal = 0;
 
-      let renderedFrames = 0;
-
-      for (const clip of clips) {
+      for (let ci = 0; ci < clips.length; ci++) {
         if (state.exportCancel) break;
+        const clip = clips[ci];
 
         if (clip.type === 'image') {
-          // Render image for 5 seconds at 30fps
           const img = new Image();
-          await new Promise(r => { img.onload = r; img.src = clip.objectUrl; });
-          const frames = 5 * 30;
-          for (let f = 0; f < frames; f++) {
+          await new Promise((r, rj) => { img.onload = r; img.onerror = rj; img.src = clip.objectUrl; }).catch(() => {});
+          const dur = clip.duration || 5;
+          const startTime = performance.now();
+          while ((performance.now() - startTime) < dur * 1000) {
             if (state.exportCancel) break;
             drawFrame(ctx, img, dims);
-            drawOverlays(ctx, dims, renderedFrames / 30);
-            renderedFrames++;
-            updateProgress((renderedFrames / totalFrames) * 100);
+            drawOverlays(ctx, dims, elapsedTotal + (performance.now() - startTime) / 1000);
+            updateProgress(((elapsedTotal + (performance.now() - startTime) / 1000) / totalDuration) * 100);
             await waitFrame();
           }
+          elapsedTotal += dur;
         } else {
-          // Render video
+          // Play the video in real-time and capture frames
           const video = document.createElement('video');
           video.muted = true;
           video.playsInline = true;
+          video.preload = 'auto';
           video.src = clip.objectUrl;
-          await new Promise(r => { video.onloadeddata = r; video.load(); });
-          video.currentTime = 0;
-          await new Promise(r => { video.onseeked = r; });
 
-          const fps = 30;
-          const totalClipFrames = Math.floor(clip.duration * fps);
+          await new Promise((r) => {
+            video.oncanplay = r;
+            video.onerror = r;
+            video.load();
+            setTimeout(r, 3000); // fallback timeout
+          });
 
-          for (let f = 0; f < totalClipFrames; f++) {
-            if (state.exportCancel) break;
-            video.currentTime = f / fps;
-            await new Promise(r => { video.onseeked = r; });
-            drawFrame(ctx, video, dims);
-            drawOverlays(ctx, dims, renderedFrames / 30);
-            renderedFrames++;
-            updateProgress((renderedFrames / totalFrames) * 100);
+          const clipDur = clip.duration || video.duration || 10;
+
+          // Connect video audio to recorder if volume > 0
+          let videoSource;
+          if (state.originalVolume > 0) {
+            try {
+              videoSource = audioCtx.createMediaElementSource(video);
+              const gain = audioCtx.createGain();
+              gain.gain.value = state.originalVolume;
+              videoSource.connect(gain);
+              gain.connect(destination);
+            } catch (e) {
+              console.warn('Video audio connect failed:', e);
+            }
           }
-          URL.revokeObjectURL(video.src);
+
+          // Play and draw frames in real time
+          await video.play().catch(() => {});
+          const startTime = performance.now();
+
+          while (!video.ended && (performance.now() - startTime) < (clipDur + 0.5) * 1000) {
+            if (state.exportCancel) break;
+            drawFrame(ctx, video, dims);
+            const clipTime = (performance.now() - startTime) / 1000;
+            drawOverlays(ctx, dims, elapsedTotal + clipTime);
+            updateProgress(((elapsedTotal + clipTime) / totalDuration) * 100);
+            await waitFrame();
+          }
+
+          video.pause();
+          if (videoSource) {
+            try { videoSource.disconnect(); } catch(e) {}
+          }
+          elapsedTotal += clipDur;
         }
+
+        updateProgress((elapsedTotal / totalDuration) * 100);
       }
 
-      // End text
+      // End text overlays
       const endTexts = state.textOverlays.filter(t => t.type === 'end');
       if (endTexts.length > 0 && !state.exportCancel) {
         for (const txt of endTexts) {
-          const frames = txt.duration * 30;
-          for (let f = 0; f < frames; f++) {
+          const dur = txt.duration || 3;
+          const startTime = performance.now();
+          while ((performance.now() - startTime) < dur * 1000) {
             if (state.exportCancel) break;
             ctx.fillStyle = '#0e0b0c';
             ctx.fillRect(0, 0, dims.width, dims.height);
@@ -925,6 +963,7 @@
       if (musicSource) {
         try { musicSource.stop(); } catch(e) {}
       }
+      updateProgress(100);
       recorder.stop();
     });
   }
