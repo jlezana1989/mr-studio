@@ -853,10 +853,20 @@
       if (e.data.size > 0) chunks.push(e.data);
     };
 
+    // Pre-calculate total duration for MP4 fix
+    const timelineClips = state.timeline.map(id => state.clips.find(c => c.id === id)).filter(Boolean);
+    const totalExportDuration = timelineClips.reduce((s, c) => s + (c.type === 'video' ? c.duration : 5), 0);
+
     return new Promise(async (resolve, reject) => {
-      recorder.onstop = () => {
+      recorder.onstop = async () => {
         audioCtx.close().catch(() => {});
-        const blob = new Blob(chunks, { type: finalMime });
+        let blob = new Blob(chunks, { type: finalMime });
+        // Fix MP4 duration metadata (Safari doesn't write it correctly)
+        if (finalMime.includes('mp4')) {
+          try {
+            blob = await fixMp4Duration(blob, totalExportDuration);
+          } catch(e) { console.warn('MP4 duration fix failed:', e); }
+        }
         resolve(blob);
       };
       recorder.onerror = (e) => {
@@ -1126,6 +1136,88 @@
 
   function waitFrame() {
     return new Promise(r => requestAnimationFrame(r));
+  }
+
+  // Fix MP4 duration metadata — Safari writes 0 or garbage duration
+  async function fixMp4Duration(blob, durationSecs) {
+    const buffer = await blob.arrayBuffer();
+    const bytes = new Uint8Array(buffer);
+
+    // Find 'mvhd' atom in the MP4
+    const mvhdOffset = findAtom(bytes, 'mvhd');
+    if (mvhdOffset === -1) return blob;
+
+    const dataStart = mvhdOffset + 8; // skip size(4) + type(4)
+    const version = bytes[dataStart];
+
+    let timescaleOffset, durationOffset, durationSize;
+    if (version === 0) {
+      timescaleOffset = dataStart + 4 + 4 + 4; // version+flags(4) + creation(4) + modification(4)
+      durationOffset = timescaleOffset + 4;
+      durationSize = 4;
+    } else {
+      timescaleOffset = dataStart + 4 + 8 + 8; // version+flags(4) + creation(8) + modification(8)
+      durationOffset = timescaleOffset + 4;
+      durationSize = 8;
+    }
+
+    const view = new DataView(buffer);
+    const timescale = view.getUint32(timescaleOffset);
+    if (timescale === 0) return blob;
+
+    const newDuration = Math.round(durationSecs * timescale);
+
+    if (durationSize === 4) {
+      view.setUint32(durationOffset, newDuration);
+    } else {
+      // 8-byte duration: set high 4 bytes to 0, low 4 bytes to value
+      view.setUint32(durationOffset, 0);
+      view.setUint32(durationOffset + 4, newDuration);
+    }
+
+    // Also fix 'mdhd' atoms (media header) in each track
+    let searchFrom = 0;
+    while (true) {
+      const mdhdOff = findAtom(bytes, 'mdhd', searchFrom);
+      if (mdhdOff === -1) break;
+      const mdDataStart = mdhdOff + 8;
+      const mdVersion = bytes[mdDataStart];
+      let mdTimescaleOff, mdDurOff, mdDurSize;
+      if (mdVersion === 0) {
+        mdTimescaleOff = mdDataStart + 4 + 4 + 4;
+        mdDurOff = mdTimescaleOff + 4;
+        mdDurSize = 4;
+      } else {
+        mdTimescaleOff = mdDataStart + 4 + 8 + 8;
+        mdDurOff = mdTimescaleOff + 4;
+        mdDurSize = 8;
+      }
+      const mdTimescale = view.getUint32(mdTimescaleOff);
+      if (mdTimescale > 0) {
+        const mdNewDur = Math.round(durationSecs * mdTimescale);
+        if (mdDurSize === 4) {
+          view.setUint32(mdDurOff, mdNewDur);
+        } else {
+          view.setUint32(mdDurOff, 0);
+          view.setUint32(mdDurOff + 4, mdNewDur);
+        }
+      }
+      searchFrom = mdhdOff + 8;
+    }
+
+    return new Blob([buffer], { type: blob.type });
+  }
+
+  function findAtom(bytes, name, startFrom) {
+    const target = [name.charCodeAt(0), name.charCodeAt(1), name.charCodeAt(2), name.charCodeAt(3)];
+    const start = startFrom || 0;
+    for (let i = start; i < bytes.length - 7; i++) {
+      if (bytes[i+4] === target[0] && bytes[i+5] === target[1] &&
+          bytes[i+6] === target[2] && bytes[i+7] === target[3]) {
+        return i;
+      }
+    }
+    return -1;
   }
 
   // ============ CAPABILITIES ============
