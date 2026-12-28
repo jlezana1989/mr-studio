@@ -119,22 +119,24 @@
       tab.addEventListener('click', () => switchTab(tab.dataset.tab));
     });
 
-    // File input — label triggers it natively, no programmatic click needed
+    // File input change handler
     dom.fileInput.addEventListener('change', handleFileSelect);
 
-    // Drag & drop
-    dom.dropZone.addEventListener('dragover', (e) => {
-      e.preventDefault();
-      dom.dropZone.classList.add('drag-over');
-    });
-    dom.dropZone.addEventListener('dragleave', () => {
-      dom.dropZone.classList.remove('drag-over');
-    });
-    dom.dropZone.addEventListener('drop', (e) => {
-      e.preventDefault();
-      dom.dropZone.classList.remove('drag-over');
-      handleFiles(e.dataTransfer.files);
-    });
+    // Drag & drop — desktop only (touch devices don't support HTML5 drag)
+    if (!('ontouchstart' in window)) {
+      dom.dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dom.dropZone.classList.add('drag-over');
+      });
+      dom.dropZone.addEventListener('dragleave', () => {
+        dom.dropZone.classList.remove('drag-over');
+      });
+      dom.dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dom.dropZone.classList.remove('drag-over');
+        handleFiles(e.dataTransfer.files);
+      });
+    }
 
     // Playback
     dom.playBtn.addEventListener('click', togglePlay);
@@ -250,8 +252,19 @@
 
   // ============ FILE HANDLING ============
   function handleFileSelect(e) {
-    handleFiles(e.target.files);
-    e.target.value = '';
+    const files = e.target.files;
+    if (!files || files.length === 0) {
+      showToast('No se seleccionaron archivos');
+      return;
+    }
+    showToast(`Procesando ${files.length} archivo(s)...`);
+    handleFiles(files).then(() => {
+      e.target.value = '';
+    }).catch(err => {
+      console.error('handleFiles error:', err);
+      showToast('Error al procesar archivos');
+      e.target.value = '';
+    });
   }
 
   function getFileCategory(file) {
@@ -281,28 +294,40 @@
   async function addClip(file, category) {
     const id = ++clipIdCounter;
     const type = category || getFileCategory(file) || 'video';
-    const objectUrl = URL.createObjectURL(file);
+    let objectUrl;
+    try {
+      objectUrl = URL.createObjectURL(file);
+    } catch (err) {
+      console.error('createObjectURL failed:', err);
+      showToast(`Error con: ${file.name}`);
+      return;
+    }
 
     const clip = {
       id,
       file,
       type,
       name: file.name,
-      duration: type === 'image' ? 5 : 0,
+      duration: type === 'image' ? 5 : 10,
       thumb: null,
       objectUrl,
     };
 
-    try {
-      if (type === 'video') {
+    if (type === 'video') {
+      try {
         clip.duration = await getVideoDuration(objectUrl);
-        clip.thumb = await getVideoThumbnail(objectUrl);
-      } else {
-        clip.thumb = objectUrl;
+      } catch (err) {
+        console.warn('Duration fallback for', file.name, err);
+        clip.duration = 10;
       }
-    } catch (err) {
-      console.warn('Error loading clip metadata:', err);
-      clip.duration = clip.duration || 5;
+      try {
+        clip.thumb = await getVideoThumbnail(objectUrl);
+      } catch (err) {
+        console.warn('Thumbnail fallback for', file.name, err);
+        clip.thumb = null;
+      }
+    } else {
+      clip.thumb = objectUrl;
     }
 
     state.clips.push(clip);

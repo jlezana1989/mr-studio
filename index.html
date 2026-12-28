@@ -82,12 +82,12 @@
       <!-- Import Panel -->
       <section id="panel-import" class="panel active">
         <h2 class="panel-title">Importar medios</h2>
+        <input type="file" id="file-input" multiple accept="video/*,image/*" class="sr-only">
         <label class="import-zone" id="drop-zone" for="file-input">
           <div class="import-icon">📁</div>
           <p>Toca para seleccionar vídeos o imágenes</p>
           <p class="import-hint">MP4, MOV, JPG, PNG</p>
           <span class="btn btn-primary">Seleccionar archivos</span>
-          <input type="file" id="file-input" multiple accept="video/*,image/*" class="sr-only">
         </label>
         <div id="import-list" class="clip-list"></div>
       </section>
