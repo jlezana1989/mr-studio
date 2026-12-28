@@ -864,7 +864,7 @@
         reject(new Error('MediaRecorder error: ' + (e.error?.message || 'unknown')));
       };
 
-      recorder.start(1000); // collect data every second
+      recorder.start(500); // collect data every 500ms for better Safari compat
       if (musicSource) musicSource.start();
 
       // Real-time rendering: play each clip and draw frames via requestAnimationFrame
@@ -898,45 +898,39 @@
           video.src = clip.objectUrl;
 
           await new Promise((r) => {
-            video.oncanplay = r;
+            video.oncanplaythrough = r;
             video.onerror = r;
             video.load();
-            setTimeout(r, 3000); // fallback timeout
+            setTimeout(r, 5000);
           });
 
           const clipDur = clip.duration || video.duration || 10;
 
-          // Connect video audio to recorder if volume > 0
-          let videoSource;
-          if (state.originalVolume > 0) {
-            try {
-              videoSource = audioCtx.createMediaElementSource(video);
-              const gain = audioCtx.createGain();
-              gain.gain.value = state.originalVolume;
-              videoSource.connect(gain);
-              gain.connect(destination);
-            } catch (e) {
-              console.warn('Video audio connect failed:', e);
-            }
-          }
-
           // Play and draw frames in real time
-          await video.play().catch(() => {});
+          // NOTE: Do NOT use createMediaElementSource — it taints the canvas on Safari
+          try { await video.play(); } catch(e) { console.warn('play() failed:', e); }
+
+          // Wait for first real frame
+          await waitFrame();
+          await waitFrame();
+
           const startTime = performance.now();
 
           while (!video.ended && (performance.now() - startTime) < (clipDur + 0.5) * 1000) {
             if (state.exportCancel) break;
-            drawFrame(ctx, video, dims);
+            if (video.readyState >= 2) {
+              drawFrame(ctx, video, dims);
+              const clipTime = (performance.now() - startTime) / 1000;
+              drawOverlays(ctx, dims, elapsedTotal + clipTime);
+            }
             const clipTime = (performance.now() - startTime) / 1000;
-            drawOverlays(ctx, dims, elapsedTotal + clipTime);
             updateProgress(((elapsedTotal + clipTime) / totalDuration) * 100);
             await waitFrame();
           }
 
           video.pause();
-          if (videoSource) {
-            try { videoSource.disconnect(); } catch(e) {}
-          }
+          video.removeAttribute('src');
+          video.load();
           elapsedTotal += clipDur;
         }
 
@@ -964,6 +958,10 @@
         try { musicSource.stop(); } catch(e) {}
       }
       updateProgress(100);
+      // Flush remaining data before stopping
+      try { recorder.requestData(); } catch(e) {}
+      // Small delay to ensure last chunk is collected
+      await new Promise(r => setTimeout(r, 200));
       recorder.stop();
     });
   }
