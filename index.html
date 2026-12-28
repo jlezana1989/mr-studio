@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0e0b0c">
+  <title>MR Studio</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎬</text></svg>">
+</head>
+<body>
+  <!-- Splash Screen -->
+  <div id="splash" class="splash">
+    <div class="splash-logo">
+      <svg viewBox="0 0 120 120" width="80" height="80">
+        <circle cx="60" cy="60" r="56" fill="none" stroke="#d4849a" stroke-width="1.5"/>
+        <circle cx="60" cy="60" r="50" fill="none" stroke="#b0566e" stroke-width="1"/>
+        <text x="60" y="68" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="32" font-weight="600" fill="#d4849a">MR</text>
+      </svg>
+    </div>
+    <h1 class="splash-title">MR Studio</h1>
+    <p class="splash-sub">Video Editor</p>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="app hidden">
+    <!-- Header -->
+    <header class="header">
+      <div class="header-logo">
+        <svg viewBox="0 0 120 120" width="32" height="32">
+          <circle cx="60" cy="60" r="56" fill="none" stroke="#d4849a" stroke-width="2"/>
+          <circle cx="60" cy="60" r="50" fill="none" stroke="#b0566e" stroke-width="1.2"/>
+          <text x="60" y="68" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="32" font-weight="600" fill="#d4849a">MR</text>
+        </svg>
+        <span class="header-title">MR Studio</span>
+      </div>
+      <div class="header-actions">
+        <button id="btn-undo" class="icon-btn" title="Deshacer" disabled>↩</button>
+        <button id="btn-settings" class="icon-btn" title="Ajustes">⚙</button>
+      </div>
+    </header>
+
+    <!-- Tab Navigation -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="import">Importar</button>
+      <button class="tab" data-tab="timeline">Timeline</button>
+      <button class="tab" data-tab="adjust">Ajustes</button>
+      <button class="tab" data-tab="text">Texto</button>
+      <button class="tab" data-tab="audio">Audio</button>
+      <button class="tab" data-tab="export">Exportar</button>
+    </nav>
+
+    <!-- Preview Area -->
+    <div class="preview-container">
+      <div id="preview-wrapper" class="preview-wrapper ratio-9-16">
+        <canvas id="preview-canvas"></canvas>
+        <video id="preview-video" playsinline muted></video>
+        <div id="preview-overlay" class="preview-overlay"></div>
+        <div id="watermark-overlay" class="watermark-overlay">
+          <svg viewBox="0 0 120 120" width="40" height="40" opacity="0.3">
+            <circle cx="60" cy="60" r="56" fill="none" stroke="#d4849a" stroke-width="2"/>
+            <circle cx="60" cy="60" r="50" fill="none" stroke="#b0566e" stroke-width="1.2"/>
+            <text x="60" y="68" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="32" font-weight="600" fill="#d4849a">MR</text>
+          </svg>
+        </div>
+      </div>
+      <div class="preview-controls">
+        <button id="btn-play" class="play-btn">▶</button>
+        <span id="time-display" class="time-display">0:00 / 0:00</span>
+        <input id="seek-bar" type="range" min="0" max="100" value="0" class="seek-bar">
+      </div>
+    </div>
+
+    <!-- Panels -->
+    <div class="panels">
+      <!-- Import Panel -->
+      <section id="panel-import" class="panel active">
+        <h2 class="panel-title">Importar medios</h2>
+        <div class="import-zone" id="drop-zone">
+          <div class="import-icon">📁</div>
+          <p>Arrastra vídeos o imágenes aquí</p>
+          <p class="import-hint">MP4, MOV, JPG, PNG</p>
+          <input type="file" id="file-input" multiple accept="video/mp4,video/quicktime,video/mov,image/jpeg,image/png,image/webp" hidden>
+          <button id="btn-browse" class="btn btn-primary">Seleccionar archivos</button>
+        </div>
+        <div id="import-list" class="clip-list"></div>
+      </section>
+
+      <!-- Timeline Panel -->
+      <section id="panel-timeline" class="panel">
+        <h2 class="panel-title">Timeline</h2>
+        <div id="timeline-clips" class="timeline-clips"></div>
+        <div class="timeline-actions" id="timeline-actions" style="display:none">
+          <button id="btn-clear-all" class="btn btn-danger btn-sm">Eliminar todo</button>
+        </div>
+      </section>
+
+      <!-- Adjustments Panel -->
+      <section id="panel-adjust" class="panel">
+        <h2 class="panel-title">Ajustes de imagen</h2>
+        <div class="preset-row">
+          <button id="btn-preset-none" class="btn btn-sm btn-outline active">Original</button>
+          <button id="btn-preset-mr" class="btn btn-sm btn-outline">MR Dark Luxury</button>
+          <button id="btn-preset-warm" class="btn btn-sm btn-outline">Cálido</button>
+          <button id="btn-preset-cool" class="btn btn-sm btn-outline">Fresco</button>
+        </div>
+        <div class="slider-group">
+          <label>Brillo <span id="val-brightness">0</span></label>
+          <input type="range" id="adj-brightness" min="-100" max="100" value="0" class="slider">
+        </div>
+        <div class="slider-group">
+          <label>Contraste <span id="val-contrast">0</span></label>
+          <input type="range" id="adj-contrast" min="-100" max="100" value="0" class="slider">
+        </div>
+        <div class="slider-group">
+          <label>Saturación <span id="val-saturate">0</span></label>
+          <input type="range" id="adj-saturate" min="-100" max="100" value="0" class="slider">
+        </div>
+        <div class="slider-group">
+          <label>Temperatura <span id="val-temperature">0</span></label>
+          <input type="range" id="adj-temperature" min="-100" max="100" value="0" class="slider">
+        </div>
+        <div class="slider-group">
+          <label>Nitidez <span id="val-sharpen">0</span></label>
+          <input type="range" id="adj-sharpen" min="0" max="100" value="0" class="slider">
+        </div>
+      </section>
+
+      <!-- Text Panel -->
+      <section id="panel-text" class="panel">
+        <h2 class="panel-title">Textos</h2>
+
+        <div class="text-section">
+          <h3 class="section-subtitle">Título</h3>
+          <input type="text" id="title-text" class="input" placeholder="Texto del título...">
+          <div class="text-options">
+            <select id="title-position" class="select">
+              <option value="top">Arriba</option>
+              <option value="center" selected>Centro</option>
+              <option value="bottom">Abajo (zona segura)</option>
+            </select>
+            <input type="color" id="title-color" value="#ffffff" class="color-pick">
+            <select id="title-size" class="select">
+              <option value="small">Pequeño</option>
+              <option value="medium" selected>Mediano</option>
+              <option value="large">Grande</option>
+            </select>
+          </div>
+          <div class="text-timing">
+            <label>Inicio (s): <input type="number" id="title-start" value="0" min="0" step="0.5" class="input-sm"></label>
+            <label>Duración (s): <input type="number" id="title-duration" value="3" min="0.5" step="0.5" class="input-sm"></label>
+          </div>
+          <button id="btn-add-title" class="btn btn-primary btn-sm">Añadir título</button>
+        </div>
+
+        <div class="text-section">
+          <h3 class="section-subtitle">Texto final / Interacción</h3>
+          <textarea id="end-text" class="input textarea" placeholder="¿Qué opinas? Comenta abajo 👇&#10;Sígueme para más contenido 🔥" rows="3"></textarea>
+          <div class="text-options">
+            <input type="color" id="end-color" value="#d4849a" class="color-pick">
+            <select id="end-bg" class="select">
+              <option value="none">Sin fondo</option>
+              <option value="dark" selected>Fondo oscuro</option>
+              <option value="blur">Fondo difuminado</option>
+            </select>
+          </div>
+          <label>Duración (s): <input type="number" id="end-duration" value="4" min="1" step="0.5" class="input-sm"></label>
+          <button id="btn-add-end" class="btn btn-primary btn-sm">Añadir texto final</button>
+        </div>
+
+        <div id="text-list" class="text-items"></div>
+      </section>
+
+      <!-- Audio Panel -->
+      <section id="panel-audio" class="panel">
+        <h2 class="panel-title">Audio</h2>
+        <div class="audio-section">
+          <h3 class="section-subtitle">Música de fondo</h3>
+          <input type="file" id="music-input" accept="audio/*" hidden>
+          <button id="btn-add-music" class="btn btn-primary btn-sm">🎵 Seleccionar música</button>
+          <div id="music-info" class="music-info" style="display:none">
+            <span id="music-name"></span>
+            <button id="btn-remove-music" class="btn btn-danger btn-xs">✕</button>
+          </div>
+        </div>
+        <div class="slider-group">
+          <label>Volumen música <span id="val-music-vol">70</span>%</label>
+          <input type="range" id="music-volume" min="0" max="100" value="70" class="slider">
+        </div>
+        <div class="slider-group">
+          <label>Volumen audio original <span id="val-orig-vol">100</span>%</label>
+          <input type="range" id="original-volume" min="0" max="100" value="100" class="slider">
+        </div>
+        <div class="audio-option">
+          <label><input type="checkbox" id="audio-fade" checked> Fade in/out música</label>
+        </div>
+      </section>
+
+      <!-- Export Panel -->
+      <section id="panel-export" class="panel">
+        <h2 class="panel-title">Exportar</h2>
+
+        <div class="export-section">
+          <h3 class="section-subtitle">Formato</h3>
+          <div class="ratio-buttons">
+            <button class="btn btn-sm btn-outline active" data-ratio="9:16">9:16</button>
+            <button class="btn btn-sm btn-outline" data-ratio="1:1">1:1</button>
+            <button class="btn btn-sm btn-outline" data-ratio="4:5">4:5</button>
+            <button class="btn btn-sm btn-outline" data-ratio="16:9">16:9</button>
+          </div>
+        </div>
+
+        <div class="export-section">
+          <h3 class="section-subtitle">Resolución</h3>
+          <div class="ratio-buttons">
+            <button class="btn btn-sm btn-outline" data-res="720">720p</button>
+            <button class="btn btn-sm btn-outline active" data-res="1080">1080p</button>
+          </div>
+        </div>
+
+        <div class="export-section">
+          <h3 class="section-subtitle">Marca de agua</h3>
+          <label><input type="checkbox" id="wm-enabled" checked> Activar marca MR</label>
+          <div class="wm-options" id="wm-options">
+            <select id="wm-position" class="select">
+              <option value="top-left">Arriba izquierda</option>
+              <option value="top-right">Arriba derecha</option>
+              <option value="bottom-left">Abajo izquierda</option>
+              <option value="bottom-right" selected>Abajo derecha</option>
+              <option value="center">Centro</option>
+            </select>
+            <div class="slider-group">
+              <label>Tamaño <span id="val-wm-size">40</span>px</label>
+              <input type="range" id="wm-size" min="20" max="100" value="40" class="slider">
+            </div>
+            <div class="slider-group">
+              <label>Opacidad <span id="val-wm-opacity">30</span>%</label>
+              <input type="range" id="wm-opacity" min="5" max="100" value="30" class="slider">
+            </div>
+          </div>
+        </div>
+
+        <div class="export-section">
+          <h3 class="section-subtitle">Codec</h3>
+          <div id="codec-info" class="codec-info">
+            <span id="codec-status">Detectando capacidades...</span>
+          </div>
+        </div>
+
+        <div id="export-progress" class="export-progress" style="display:none">
+          <div class="progress-bar">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+          <span id="progress-text">0%</span>
+          <button id="btn-cancel-export" class="btn btn-danger btn-sm">Cancelar</button>
+        </div>
+
+        <button id="btn-export" class="btn btn-primary btn-lg">
+          🎬 Exportar vídeo
+        </button>
+
+        <div id="export-result" class="export-result" style="display:none">
+          <p id="export-message"></p>
+          <button id="btn-download" class="btn btn-primary">📥 Descargar</button>
+          <button id="btn-share" class="btn btn-outline" style="display:none">📤 Compartir</button>
+        </div>
+      </section>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="modal" style="display:none">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>Ajustes</h2>
+          <button id="btn-close-settings" class="icon-btn">✕</button>
+        </div>
+        <div class="modal-body">
+          <h3 class="section-subtitle">Capacidades del navegador</h3>
+          <div id="browser-caps" class="caps-list"></div>
+          <h3 class="section-subtitle">Memoria</h3>
+          <div id="memory-info" class="caps-list"></div>
+          <h3 class="section-subtitle">Acerca de</h3>
+          <p class="about-text">MR Studio v1.0<br>Editor de vídeo para Milagros Raiza<br>Procesamiento 100% local</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
