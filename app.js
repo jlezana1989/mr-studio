@@ -858,18 +858,36 @@
     const totalExportDuration = timelineClips.reduce((s, c) => s + (c.type === 'video' ? c.duration : 5), 0);
 
     return new Promise(async (resolve, reject) => {
-      recorder.onstop = async () => {
+      let resolved = false;
+
+      function finalize() {
+        if (resolved) return;
+        resolved = true;
         audioCtx.close().catch(() => {});
         let blob = new Blob(chunks, { type: finalMime });
+        if (blob.size === 0) {
+          reject(new Error('Export produced empty video'));
+          return;
+        }
         // Fix MP4 duration metadata (Safari doesn't write it correctly)
         if (finalMime.includes('mp4')) {
-          try {
-            blob = await fixMp4Duration(blob, totalExportDuration);
-          } catch(e) { console.warn('MP4 duration fix failed:', e); }
+          // Timeout the fix for large files on mobile
+          const fixPromise = fixMp4Duration(blob, totalExportDuration);
+          const timeoutPromise = new Promise(r => setTimeout(() => r(null), 10000));
+          Promise.race([fixPromise, timeoutPromise]).then(fixed => {
+            resolve(fixed || blob);
+          }).catch(() => {
+            resolve(blob); // Use unfixed blob if fix fails
+          });
+        } else {
+          resolve(blob);
         }
-        resolve(blob);
-      };
+      }
+
+      recorder.onstop = () => { finalize(); };
       recorder.onerror = (e) => {
+        if (resolved) return;
+        resolved = true;
         audioCtx.close().catch(() => {});
         reject(new Error('MediaRecorder error: ' + (e.error?.message || 'unknown')));
       };
@@ -968,11 +986,32 @@
         try { musicSource.stop(); } catch(e) {}
       }
       updateProgress(100);
+
       // Flush remaining data before stopping
       try { recorder.requestData(); } catch(e) {}
       // Small delay to ensure last chunk is collected
-      await new Promise(r => setTimeout(r, 200));
-      recorder.stop();
+      await new Promise(r => setTimeout(r, 300));
+
+      // Stop the recorder — onstop callback will finalize
+      try {
+        if (recorder.state === 'recording' || recorder.state === 'paused') {
+          recorder.stop();
+        } else {
+          // Recorder already stopped somehow — finalize directly
+          finalize();
+        }
+      } catch(e) {
+        console.warn('recorder.stop() failed:', e);
+        finalize(); // Fallback: finalize with whatever chunks we have
+      }
+
+      // Safety timeout: if onstop never fires (iOS Safari bug), finalize after 5s
+      setTimeout(() => {
+        if (!resolved) {
+          console.warn('recorder.onstop timeout — finalizing manually');
+          finalize();
+        }
+      }, 5000);
     });
   }
 
@@ -1135,7 +1174,12 @@
   }
 
   function waitFrame() {
-    return new Promise(r => requestAnimationFrame(r));
+    return new Promise(r => {
+      // Use rAF with setTimeout fallback — rAF stops when tab is backgrounded on iOS Safari
+      let done = false;
+      requestAnimationFrame(() => { if (!done) { done = true; r(); } });
+      setTimeout(() => { if (!done) { done = true; r(); } }, 50);
+    });
   }
 
   // Fix MP4 duration metadata — Safari writes 0 or garbage duration
