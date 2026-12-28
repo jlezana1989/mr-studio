@@ -972,6 +972,24 @@ html, body {
   min-height: auto;
 }
 
+/* ========== Platform Presets ========== */
+.platform-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.preset-btn {
+  font-size: 12px !important;
+  padding: 4px 10px !important;
+  min-height: auto !important;
+}
+.preset-btn.active {
+  background: var(--rose) !important;
+  border-color: var(--rose) !important;
+  color: var(--bg) !important;
+}
+
 /* ========== Desktop Tweaks ========== */
 @media (min-width: 768px) {
   .app {

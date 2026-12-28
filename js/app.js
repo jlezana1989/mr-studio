@@ -12,7 +12,7 @@ import { undo, redo } from './utils/undo.js';
 import { initImport } from './modules/import.js';
 import { initTimeline } from './modules/timeline.js';
 import { initPreview } from './modules/preview.js';
-// import { initExport } from './modules/export.js';
+import { initExport } from './modules/export.js';
 // import { initAudio } from './modules/audio.js';
 // import { initText } from './modules/text.js';
 // import { initAdjustments } from './modules/adjustments.js';
@@ -46,7 +46,7 @@ class MRStudioApp {
     // await initAdjustments();
     // await initText();
     // await initAudio();
-    // await initExport();
+    initExport();
     await initProjects();
 
     // Log capabilities
