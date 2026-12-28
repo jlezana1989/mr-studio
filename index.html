@@ -94,11 +94,7 @@
 
       <!-- Timeline Panel -->
       <section id="panel-timeline" class="panel">
-        <h2 class="panel-title">Timeline</h2>
-        <div id="timeline-clips" class="timeline-clips"></div>
-        <div class="timeline-actions" id="timeline-actions" style="display:none">
-          <button id="btn-clear-all" class="btn btn-danger btn-sm">Eliminar todo</button>
-        </div>
+        <div id="timeline-container" class="timeline-container"></div>
       </section>
 
       <!-- Adjustments Panel -->
@@ -286,7 +282,7 @@
           <h3 class="section-subtitle">Memoria</h3>
           <div id="memory-info" class="caps-list"></div>
           <h3 class="section-subtitle">Acerca de</h3>
-          <p class="about-text">MR Studio v1.0<br>Editor de vídeo para Milagros Raiza<br>Procesamiento 100% local</p>
+          <p class="about-text">MR Studio v2.0 PRO<br>Editor de vídeo para Milagros Raiza<br>Procesamiento 100% local</p>
         </div>
       </div>
     </div>
@@ -295,9 +291,9 @@
     <div id="toast" class="toast"></div>
   </div>
 
-  <!-- V1 fallback (will be replaced by V2 module entry) -->
-  <script src="app.js"></script>
-  <!-- V2 module entry (uncomment when V2 modules are ready) -->
-  <!-- <script type="module" src="js/app.js"></script> -->
+  <!-- V1 fallback (kept for reference) -->
+  <!-- <script src="app.js"></script> -->
+  <!-- V2 module entry -->
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>

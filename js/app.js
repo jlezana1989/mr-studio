@@ -8,10 +8,10 @@ import { $, showToast, debounce } from './utils/helpers.js';
 import { detectCapabilities } from './utils/media.js';
 import { undo, redo } from './utils/undo.js';
 
-// Module imports (will be added as modules are built)
-// import { initTimeline } from './modules/timeline.js';
-// import { initPreview } from './modules/preview.js';
-// import { initImport } from './modules/import.js';
+// Module imports
+import { initImport } from './modules/import.js';
+import { initTimeline } from './modules/timeline.js';
+import { initPreview } from './modules/preview.js';
 // import { initExport } from './modules/export.js';
 // import { initAudio } from './modules/audio.js';
 // import { initText } from './modules/text.js';
@@ -39,10 +39,10 @@ class MRStudioApp {
     // Set up responsive preview
     this._initPreviewResize();
 
-    // Initialize modules (added as they're built)
-    // await initImport();
-    // await initTimeline();
-    // await initPreview();
+    // Initialize modules
+    initImport();
+    initTimeline();
+    initPreview();
     // await initAdjustments();
     // await initText();
     // await initAudio();
