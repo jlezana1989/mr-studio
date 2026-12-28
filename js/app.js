@@ -68,12 +68,13 @@ class MRStudioApp {
 
   _hideSplash() {
     const splash = $('#splash');
+    const appEl = $('#app');
     if (!splash) return;
     splash.style.opacity = '0';
     splash.style.transition = 'opacity 0.6s ease';
     setTimeout(() => {
       splash.style.display = 'none';
-      splash.style.opacity = '1';
+      if (appEl) appEl.classList.remove('hidden');
     }, 600);
   }
 
@@ -132,7 +133,26 @@ class MRStudioApp {
 
 // Boot
 const app = new MRStudioApp();
-document.addEventListener('DOMContentLoaded', () => app.init());
+document.addEventListener('DOMContentLoaded', () => {
+  app.init().catch(err => {
+    console.error('MR Studio init failed:', err);
+    // Force show app even on error
+    const splash = document.getElementById('splash');
+    const appEl = document.getElementById('app');
+    if (splash) splash.style.display = 'none';
+    if (appEl) appEl.classList.remove('hidden');
+  });
+});
+
+// Safety net: if everything fails, still show after 4s
+setTimeout(() => {
+  const splash = document.getElementById('splash');
+  const appEl = document.getElementById('app');
+  if (splash && splash.style.display !== 'none') {
+    splash.style.display = 'none';
+    if (appEl) appEl.classList.remove('hidden');
+  }
+}, 4000);
 
 // Public API
 window.MRStudio = {
