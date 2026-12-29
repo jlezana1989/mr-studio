@@ -58,14 +58,17 @@ export function initExport() {
   }
   if (wmPosition) wmPosition.addEventListener('change', () => {
     const wm = state.get('watermark'); wm.position = wmPosition.value; state.set('watermark', wm);
+    bus.emit(Events.PREVIEW_RENDER);
   });
   if (wmSize) wmSize.addEventListener('input', () => {
     const wm = state.get('watermark'); wm.size = parseInt(wmSize.value); state.set('watermark', wm);
     const label = $('#val-wm-size'); if (label) label.textContent = wmSize.value;
+    bus.emit(Events.PREVIEW_RENDER);
   });
   if (wmOpacity) wmOpacity.addEventListener('input', () => {
     const wm = state.get('watermark'); wm.opacity = parseInt(wmOpacity.value); state.set('watermark', wm);
     const label = $('#val-wm-opacity'); if (label) label.textContent = wmOpacity.value;
+    bus.emit(Events.PREVIEW_RENDER);
   });
 
   // Detect codec
@@ -243,10 +246,12 @@ async function startExport() {
     // Stop recording
     mediaRecorder.stop();
 
-    // Wait for onstop
+    // Wait for onstop with timeout fallback (iOS Safari sometimes doesn't fire onstop)
     await new Promise(r => {
+      let waited = 0;
       const check = setInterval(() => {
-        if (exportComplete) { clearInterval(check); r(); }
+        waited += 50;
+        if (exportComplete || waited > 3000) { clearInterval(check); r(); }
       }, 50);
     });
 
@@ -264,6 +269,13 @@ async function startExport() {
       blob = await fixMp4Duration(blob, totalDuration);
     }
 
+    // Create blob — even if onstop didn't fire, chunks should have data
+    if (chunks.length === 0) {
+      showToast('Error: no se capturó vídeo');
+      cleanupExport(progressEl, exportBtn);
+      return;
+    }
+
     // Show result
     if (progressEl) progressEl.style.display = 'none';
     if (resultEl) resultEl.style.display = 'block';
@@ -273,33 +285,48 @@ async function startExport() {
       msgEl.textContent = `✓ ${formatSize(blob.size)} · ${formatTime(totalDuration)} · ${width}×${height}`;
     }
 
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const name = state.get('projectName') || 'MR_Studio';
+    const fileName = `${name.replace(/[^a-zA-Z0-9]/g, '_')}.${ext}`;
+    const url = URL.createObjectURL(blob);
+
     // Download button
     const downloadBtn = $('#btn-download');
     if (downloadBtn) {
-      const url = URL.createObjectURL(blob);
       downloadBtn.onclick = () => {
         const a = document.createElement('a');
         a.href = url;
-        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-        const name = state.get('projectName') || 'MR_Studio';
-        a.download = `${name.replace(/[^a-zA-Z0-9]/g, '_')}.${ext}`;
+        a.download = fileName;
+        document.body.appendChild(a);
         a.click();
+        document.body.removeChild(a);
       };
     }
 
-    // Share button
+    // Share button (iOS: use share instead of download)
     const shareBtn = $('#btn-share');
     if (shareBtn && navigator.share) {
       shareBtn.style.display = 'inline-flex';
       shareBtn.onclick = async () => {
         try {
-          const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-          const file = new File([blob], `MR_Studio.${ext}`, { type: mime });
+          const file = new File([blob], fileName, { type: mime });
           await navigator.share({ files: [file], title: 'MR Studio' });
         } catch (e) {
           if (e.name !== 'AbortError') showToast('Error al compartir');
         }
       };
+    }
+
+    // Auto-trigger download on desktop, share on mobile
+    if (navigator.share && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      try {
+        const file = new File([blob], fileName, { type: mime });
+        await navigator.share({ files: [file], title: 'MR Studio' });
+      } catch (e) {
+        // User cancelled share or not supported — download button is there
+      }
+    } else if (downloadBtn) {
+      downloadBtn.click();
     }
 
     bus.emit(Events.EXPORT_DONE);

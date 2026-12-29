@@ -41,6 +41,13 @@ export function initPreview() {
   // Aspect ratio
   bus.on(Events.PREVIEW_RESIZE, () => updateAspectRatio());
 
+  // Redraw on watermark/filter changes
+  bus.on(Events.PREVIEW_RENDER, () => {
+    if (!state.get('playing')) {
+      seekTo(state.get('currentTime') || 0);
+    }
+  });
+
   // Seek bar
   if (seekBar) {
     seekBar.addEventListener('input', () => {
