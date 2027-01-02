@@ -16,6 +16,7 @@ import { initExport } from './modules/export.js';
 // import { initAudio } from './modules/audio.js';
 // import { initText } from './modules/text.js';
 import { initAdjustments } from './modules/adjustments.js';
+import { initRetouch } from './modules/retouch.js';
 import { initTemplates } from './modules/templates.js';
 import { initProjects } from './modules/projects.js';
 
@@ -45,6 +46,7 @@ class MRStudioApp {
     initTimeline();
     initPreview();
     initAdjustments();
+    initRetouch();
     initTemplates();
     // await initText();
     // await initAudio();

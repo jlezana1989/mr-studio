@@ -1052,6 +1052,39 @@ html, body {
   color: var(--bg) !important;
 }
 
+/* ========== Retouch Panel ========== */
+.retouch-tools {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.retouch-tool-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px !important;
+  min-height: 60px;
+  font-size: 12px !important;
+  transition: all 0.2s ease;
+}
+.retouch-tool-btn .tool-icon {
+  font-size: 20px;
+}
+.retouch-tool-btn.active {
+  background: var(--deep-rose) !important;
+  border-color: var(--deep-rose) !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(176, 86, 110, 0.4);
+}
+.retouch-hint {
+  font-size: 11px;
+  color: var(--text-2);
+  font-style: italic;
+  margin-top: 4px;
+}
+
 /* ========== Desktop Tweaks ========== */
 @media (min-width: 768px) {
   .app {

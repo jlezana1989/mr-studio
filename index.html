@@ -51,6 +51,7 @@
       <button class="tab active" data-tab="import">Importar</button>
       <button class="tab" data-tab="timeline">Timeline</button>
       <button class="tab" data-tab="adjust">Ajustes</button>
+      <button class="tab" data-tab="retouch">Retoque</button>
       <button class="tab" data-tab="text">Texto</button>
       <button class="tab" data-tab="audio">Audio</button>
       <button class="tab" data-tab="export">Exportar</button>
@@ -171,6 +172,54 @@
             <button id="btn-blur" class="btn btn-sm btn-outline">◎ Blur</button>
           </div>
         </div>
+      </section>
+
+      <!-- Retouch Panel -->
+      <section id="panel-retouch" class="panel">
+        <h2 class="panel-title">Retoque fotográfico</h2>
+
+        <div class="edit-section">
+          <h3 class="section-subtitle">Herramientas</h3>
+          <div class="retouch-tools">
+            <button id="btn-tool-brighten" class="btn btn-sm btn-outline retouch-tool-btn">
+              <span class="tool-icon">☀️</span>
+              <span>Aclarar piel</span>
+            </button>
+            <button id="btn-tool-reshape" class="btn btn-sm btn-outline retouch-tool-btn">
+              <span class="tool-icon">💧</span>
+              <span>Remodelar</span>
+            </button>
+          </div>
+          <p class="retouch-hint">Selecciona una herramienta y pinta sobre la vista previa</p>
+        </div>
+
+        <div class="edit-section">
+          <h3 class="section-subtitle">Pincel</h3>
+          <div class="slider-group">
+            <label>Tamaño <span id="val-brush-size">40</span>px</label>
+            <input type="range" id="retouch-brush-size" min="10" max="100" value="40" class="slider">
+          </div>
+        </div>
+
+        <div id="brighten-options" class="edit-section" style="display:none">
+          <h3 class="section-subtitle">Aclarar piel</h3>
+          <div class="slider-group">
+            <label>Intensidad <span id="val-retouch-intensity">30</span></label>
+            <input type="range" id="retouch-intensity" min="5" max="80" value="30" class="slider">
+          </div>
+          <p class="retouch-hint">Pinta sobre las zonas que quieres aclarar y suavizar</p>
+        </div>
+
+        <div id="reshape-options" class="edit-section" style="display:none">
+          <h3 class="section-subtitle">Remodelar cuerpo</h3>
+          <div class="slider-group">
+            <label>Fuerza <span id="val-reshape-strength">15</span></label>
+            <input type="range" id="retouch-reshape-strength" min="5" max="50" value="15" class="slider">
+          </div>
+          <p class="retouch-hint">Arrastra hacia fuera para agrandar, hacia dentro para reducir</p>
+        </div>
+
+        <button id="btn-clear-retouch" class="btn btn-sm btn-outline" style="margin-top:12px">🗑 Limpiar retoque</button>
       </section>
 
       <!-- Text Panel -->
